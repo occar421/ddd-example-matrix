@@ -1,0 +1,16 @@
+namespace service_blood.foundation
+
+@derive(Copy)
+struct UuidGenerationFailed {}
+
+service UuidGenerator {
+    fn generate() -> std.Uuid fails { UuidGenerationFailed }
+}
+
+layer UuidGenerator.Std: UuidGenerator needs { std.sys.Random, std.sys.Clock } {
+    fn generate() -> std.Uuid fails { UuidGenerationFailed } {
+        try { std.Uuid.v7()? } catch {
+            std.os.Errno { .. } => fail UuidGenerationFailed {}
+        }
+    }
+}
