@@ -1,13 +1,30 @@
 namespace service_blood
 
-pub fn greet() -> str {
-    "hello from service_blood\n"
+@derive(std.Json)
+struct Pet { pet_id: str, name: str } // TODO: uuid
+
+@derive(std.Json)
+struct Pet.Draft { name: str }
+
+@derive(http.Api)
+service Pets {
+    @http.post(path: "/pets", status: 201)
+    @http.body(pet)
+    fn add(pet: Pet.Draft) -> Pet fails { Malformed }
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(greet())?
+layer Pets.Memory: Pets {
+    fn add(pet: Pet.Draft) -> Pet {
+        Pet {
+            pet_id: "",
+            name: pet.name.clone()
+        }
+    }
 }
 
-test "greets" {
-    assert greet() == "hello from service_blood\n"
+pub fn main() fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host, Pets.Memory, Pets.Http.App } {
+        std.sys.Stdio.eprintln("http://localhost:8080/pets")
+        http.serve(8080)?
+    }
 }

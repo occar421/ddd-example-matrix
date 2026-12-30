@@ -1,0 +1,7 @@
+POST http://localhost:8080/pets
+#Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "a"
+}
