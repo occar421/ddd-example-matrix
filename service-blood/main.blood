@@ -1,7 +1,14 @@
 namespace service_blood
 
+@derive(Copy)
+struct UuidGenerationFailed {}
+
+impl http.Status for UuidGenerationFailed {
+    fn status(_error: UuidGenerationFailed) -> u16 { 500 }
+}
+
 @derive(std.Json)
-struct Pet { pet_id: str, name: str } // TODO: uuid
+struct Pet { pet_id: str, name: str }
 
 @derive(std.Json)
 struct Pet.Draft { name: str }
@@ -10,21 +17,44 @@ struct Pet.Draft { name: str }
 service Pets {
     @http.post(path: "/pets", status: 201)
     @http.body(pet)
-    fn add(pet: Pet.Draft) -> Pet fails { Malformed }
+    fn add(pet: Pet.Draft) -> Pet fails { UuidGenerationFailed }
 }
 
-layer Pets.Memory: Pets {
-    fn add(pet: Pet.Draft) -> Pet {
+layer Pets.Memory: Pets needs { std.sys.Random, std.sys.Clock, UuidGenerator } {
+    fn add(pet: Pet.Draft) -> Pet fails { UuidGenerationFailed } {
+        let pet_id = UuidGenerator.generate()?
         Pet {
-            pet_id: "",
+            pet_id: pet_id.text()
             name: pet.name.clone()
         }
     }
 }
 
+service UuidGenerator {
+    fn generate() -> std.Uuid fails { UuidGenerationFailed }
+}
+
+layer UuidGenerator.Std: UuidGenerator needs { std.sys.Random, std.sys.Clock } {
+    fn generate() -> std.Uuid fails { UuidGenerationFailed } {
+        try { std.Uuid.v7()? } catch {
+            std.os.Errno { .. } => fail UuidGenerationFailed {}
+        }
+    }
+}
+
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, Pets.Memory, Pets.Http.App } {
+    provide { std.sys.Host, Pets.Memory, Pets.Http.App, UuidGenerator.Std } {
         std.sys.Stdio.eprintln("http://localhost:8080/pets")
         http.serve(8080)?
+    }
+}
+
+test "UUIDv7 text round trip" {
+    provide { std.sys.Clock.Fixed, std.sys.Random.Fixed } {
+        let id = std.Uuid.v7()?
+        let text = std.Uuid.text(id)
+        assert id.version() == 7
+        assert text.len() == 36
+        assert std.Uuid.parse(text)?.version() == 7
     }
 }
