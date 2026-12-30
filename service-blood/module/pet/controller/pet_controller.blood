@@ -1,4 +1,4 @@
-namespace service_blood.module.pet
+namespace service_blood.module.pet.controller
 
 @derive(std.Json)
 struct Pet { pet_id: str, name: str }

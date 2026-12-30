@@ -5,7 +5,7 @@ impl http.Status for service_blood.foundation.UuidGenerationFailed {
 }
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, service_blood.module.pet.PetController.Impl, service_blood.module.pet.PetController.Http.App, service_blood.foundation.UuidGenerator.Std } {
+    provide { std.sys.Host, service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.UuidGenerator.Std } {
         std.sys.Stdio.eprintln("http://localhost:8080/pets")
         http.serve(8080)?
     }
