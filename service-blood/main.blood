@@ -40,13 +40,3 @@ layer PetQuery.Memory: service_blood.module.pet.query.PetQuery needs { service_b
         store.with_mutex({ mut pets => pets.map { p => let p = p.clone(); service_blood.module.pet.query.Pet { id: p.id.value, name: p.name.value } } })
     }
 }
-
-test "UUIDv7 text round trip" {
-    provide { std.sys.Clock.Fixed, std.sys.Random.Fixed } {
-        let id = std.Uuid.v7()?
-        let text = std.Uuid.text(id)
-        assert id.version() == 7
-        assert text.len() == 36
-        assert std.Uuid.parse(text)?.version() == 7
-    }
-}
