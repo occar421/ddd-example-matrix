@@ -1,0 +1,10 @@
+namespace service_blood.module.pet.query
+
+struct Pet {
+    id: std.Uuid
+    name: str
+}
+
+service PetQuery {
+    fn fetch_pets() -> Vec<Pet> 
+}

@@ -6,14 +6,20 @@ struct AddPetRequest { name: str }
 @derive(std.Json)
 struct AddPetResponse { id: str }
 
+@derive(std.Json)
+struct ListPetResponseItem { id: str, name: str}
+
 @derive(http.Api)
 service PetController {
     @http.post(path: "/pets", status: 201)
     @http.body(pet)
     fn add(pet: AddPetRequest) -> AddPetResponse fails { service_blood.foundation.UuidGenerationFailed }
+    
+    @http.get(path: "/pets")
+    fn list() -> Vec<ListPetResponseItem>
 }
 
-layer PetController.Impl: PetController needs { service_blood.foundation.UuidGenerator, service_blood.module.pet.domain.PetRepository } {
+layer PetController.Impl: PetController needs { service_blood.foundation.UuidGenerator, service_blood.module.pet.domain.PetRepository, service_blood.module.pet.query.PetQuery } {
     fn add(pet: AddPetRequest) -> AddPetResponse fails { service_blood.foundation.UuidGenerationFailed } {
         let name = service_blood.module.pet.domain.PetName.from(pet.name.clone())
         
@@ -22,5 +28,11 @@ layer PetController.Impl: PetController needs { service_blood.foundation.UuidGen
         AddPetResponse {
             id: pet.id.value.text()
         }
+    }
+    
+    fn list() -> Vec<ListPetResponseItem> {
+        let pets = service_blood.module.pet.query.PetQuery.fetch_pets()
+        
+        pets.map { (p) -> ListPetResponseItem => ListPetResponseItem { id: p.id.text(), name: p.name.clone() } }
     }
 }

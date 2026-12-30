@@ -9,7 +9,7 @@ fn RegisterPet.execute(request: RegisterPet.Request) -> service_blood.module.pet
     
     let pet = service_blood.module.pet.domain.Pet.from(id, request.name.clone())
     
-    service_blood.module.pet.domain.PetRepository.savePet(pet);   
+    service_blood.module.pet.domain.PetRepository.save_pet(pet);   
     
     pet
 }

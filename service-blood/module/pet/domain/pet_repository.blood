@@ -1,5 +1,5 @@
 namespace service_blood.module.pet.domain
 
 service PetRepository {
-    fn savePet(pet: Pet)
+    fn save_pet(pet: Pet)
 }

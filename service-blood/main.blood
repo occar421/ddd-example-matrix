@@ -5,15 +5,39 @@ impl http.Status for service_blood.foundation.UuidGenerationFailed {
 }
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.UuidGenerator.Std, PetRepository.Memory } {
+    provide { std.sys.Host, service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.UuidGenerator.Std, PetRepository.Memory, PetQuery.Memory, MockPetStore.Impl } {
         std.sys.Stdio.eprintln("http://localhost:8080/pets")
         http.serve(8080)?
     }
 }
 
-layer PetRepository.Memory: service_blood.module.pet.domain.PetRepository {
-    fn savePet(pet: service_blood.module.pet.domain.Pet) {
-        // TODO impl
+service MockPetStore {
+    fn get() -> std.sync.Shared<std.sync.Mutex<Vec<service_blood.module.pet.domain.Pet>>>;
+}
+
+layer MockPetStore.Impl: MockPetStore {
+    let pets: std.sync.Shared<std.sync.Mutex<Vec<service_blood.module.pet.domain.Pet>>> = std.sync.Shared.new_mutex<Vec<service_blood.module.pet.domain.Pet>>([])
+
+    fn get() -> std.sync.Shared<std.sync.Mutex<Vec<service_blood.module.pet.domain.Pet>>> {
+        pets.share()
+    }
+}
+
+layer PetRepository.Memory: service_blood.module.pet.domain.PetRepository needs { service_blood.MockPetStore } {
+    fn save_pet(pet: service_blood.module.pet.domain.Pet) {
+        let store = MockPetStore.get();
+        defer store.release_mutex()
+        
+        store.with_mutex({ mut pets => pets.push(pet.clone()) })
+    }
+}
+
+layer PetQuery.Memory: service_blood.module.pet.query.PetQuery needs { service_blood.MockPetStore }  {
+    fn fetch_pets() -> Vec<service_blood.module.pet.query.Pet> {
+        let store = MockPetStore.get();
+        defer store.release_mutex()
+        
+        store.with_mutex({ mut pets => pets.map { p => let p = p.clone(); service_blood.module.pet.query.Pet { id: p.id.value, name: p.name.value } } })
     }
 }
 
