@@ -1,0 +1,21 @@
+namespace service_blood.module.pet.domain
+
+struct Pet { id: PetId, name: PetName }
+
+fn Pet.from(move id: PetId, move name: PetName) -> Pet {
+    Pet { id, name }
+}
+
+struct PetId { value: std.Uuid }
+
+fn PetId.new() -> PetId needs { service_blood.foundation.UuidGenerator } fails { service_blood.foundation.UuidGenerationFailed } {
+    let id = service_blood.foundation.UuidGenerator.generate()?
+    
+    PetId { value: id }
+}
+
+struct PetName { value: str }
+
+fn PetName.from(move name: str) -> PetName {
+    PetName { value: name }
+}
