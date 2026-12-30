@@ -14,13 +14,13 @@ struct Pet { pet_id: str, name: str }
 struct Pet.Draft { name: str }
 
 @derive(http.Api)
-service Pets {
+service PetController {
     @http.post(path: "/pets", status: 201)
     @http.body(pet)
     fn add(pet: Pet.Draft) -> Pet fails { UuidGenerationFailed }
 }
 
-layer Pets.Memory: Pets needs { std.sys.Random, std.sys.Clock, UuidGenerator } {
+layer PetController.Memory: PetController needs { std.sys.Random, std.sys.Clock, UuidGenerator } {
     fn add(pet: Pet.Draft) -> Pet fails { UuidGenerationFailed } {
         let pet_id = UuidGenerator.generate()?
         Pet {
@@ -43,7 +43,7 @@ layer UuidGenerator.Std: UuidGenerator needs { std.sys.Random, std.sys.Clock } {
 }
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, Pets.Memory, Pets.Http.App, UuidGenerator.Std } {
+    provide { std.sys.Host, PetController.Memory, PetController.Http.App, UuidGenerator.Std } {
         std.sys.Stdio.eprintln("http://localhost:8080/pets")
         http.serve(8080)?
     }
