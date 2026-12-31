@@ -6,5 +6,5 @@ struct Pet {
 }
 
 service PetQuery {
-    fn fetch_pets() -> Vec<Pet> 
+    fn fetch_pets() -> Vec<Pet> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } 
 }

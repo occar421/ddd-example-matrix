@@ -1,0 +1,7 @@
+namespace service_blood.foundation
+
+@derive(Copy)
+struct ConnectionFailed {}
+
+@derive(Copy)
+struct DataCorruption {}

@@ -1,6 +1,6 @@
 namespace service_blood.module.pet.domain
 
 service PetRepository {
-    fn get_pet(id: PetId) -> Option<Pet>
-    fn save_pet(pet: Pet)
+    fn get_pet(id: PetId) -> Option<Pet> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
+    fn save_pet(pet: Pet) fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
 }

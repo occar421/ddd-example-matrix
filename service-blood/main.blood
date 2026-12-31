@@ -4,55 +4,21 @@ impl http.Status for service_blood.foundation.UuidGenerationFailed {
     fn status(_error: service_blood.foundation.UuidGenerationFailed) -> u16 { 500 }
 }
 
-pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.Uuid.Std, PetRepository.Memory, PetQuery.Memory, MockPetStore.Impl } {
-        std.sys.Stdio.eprintln("http://localhost:8080/pets")
-        http.serve(8080)?
-    }
+impl http.Status for service_blood.foundation.ConnectionFailed {
+    fn status(_error: service_blood.foundation.ConnectionFailed) -> u16 { 503 }
 }
 
-service MockPetStore {
-    fn get() -> std.sync.Shared<std.sync.Mutex<Vec<service_blood.module.pet.domain.Pet>>>;
+impl http.Status for service_blood.foundation.DataCorruption {
+    fn status(_error: service_blood.foundation.DataCorruption) -> u16 { 500 }
 }
 
-layer MockPetStore.Impl: MockPetStore {
-    let pets: std.sync.Shared<std.sync.Mutex<Vec<service_blood.module.pet.domain.Pet>>> = std.sync.Shared.new_mutex<Vec<service_blood.module.pet.domain.Pet>>([])
-
-    fn get() -> std.sync.Shared<std.sync.Mutex<Vec<service_blood.module.pet.domain.Pet>>> {
-        pets.share()
-    }
-}
-
-layer PetRepository.Memory: service_blood.module.pet.domain.PetRepository needs { service_blood.MockPetStore } {
-    fn save_pet(pet: service_blood.module.pet.domain.Pet) {
-        let store = MockPetStore.get();
-        defer store.release_mutex()
-        
-        // store.with_mutex({ mut pets => pets.push(pet.clone()) })
-        store.with_mutex({ mut pets => if (pets.find_index { p => p.id == pet.id }) is Option.Some(index) {
-            try {
-                pets.replace(index, move pet.clone())?
-                ()
-            } catch { NotFound { .. } => () }
-        } else {
-            pets.push(pet.clone())
-            ()
-        }})
-    }
+pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error } {
+    let port_number: u16 = 8080
     
-    fn get_pet(id: service_blood.module.pet.domain.PetId) -> Option<service_blood.module.pet.domain.Pet> {
-        let store = MockPetStore.get();
-        defer store.release_mutex()         
+    provide { std.sys.Host, std.Log.Null, log.Stderr(log.Stderr.Config { format: .Text, min_level: .Info }), service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.Uuid.Std, service_blood.infrastructure.PetRepository.Sql, service_blood.infrastructure.PetQuery.Sql, sql.sqlite.Memory } {
+        sql.exec_script("CREATE TABLE pets(id string PRIMARY KEY, name string)")?
         
-        store.with_mutex({ pets => pets.find { p => p.id == id } })
-    } 
-}
-
-layer PetQuery.Memory: service_blood.module.pet.query.PetQuery needs { service_blood.MockPetStore }  {
-    fn fetch_pets() -> Vec<service_blood.module.pet.query.Pet> {
-        let store = MockPetStore.get();
-        defer store.release_mutex()
-        
-        store.with_mutex({ pets => pets.map { p => let p = p.clone(); service_blood.module.pet.query.Pet { id: p.id.value, name: p.name.value } } })
+        std.Log.info("http://localhost:${port_number}/pets")
+        http.serve(port_number)?
     }
 }

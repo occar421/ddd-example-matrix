@@ -5,12 +5,12 @@ struct RenamePet.Request {
     new_name: service_blood.module.pet.domain.PetName
 }
 
-fn RenamePet.execute(request: RenamePet.Request) -> service_blood.module.pet.domain.Pet needs { service_blood.module.pet.domain.PetRepository, service_blood.foundation.Uuid } fails { NotFound } {
+fn RenamePet.execute(request: RenamePet.Request) -> service_blood.module.pet.domain.Pet needs { service_blood.module.pet.domain.PetRepository, service_blood.foundation.Uuid } fails { NotFound, service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
     let pet = service_blood.module.pet.domain.PetRepository.get_pet(request.id).get()?
     
     let pet = pet.rename(request.new_name)
     
-    service_blood.module.pet.domain.PetRepository.save_pet(pet);   
+    service_blood.module.pet.domain.PetRepository.save_pet(pet)?;   
     
     pet
 }
