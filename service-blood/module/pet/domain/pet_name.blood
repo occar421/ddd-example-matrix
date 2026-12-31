@@ -1,0 +1,8 @@
+namespace service_blood.module.pet.domain
+
+@derive(Eq)
+struct PetName { value: str }
+
+fn PetName.from(move name: str) -> PetName {
+    PetName { value: name }
+}
