@@ -6,6 +6,6 @@ fn Pet.from(move id: PetId, move name: PetName) -> Pet {
     Pet { id, name }
 }
 
-fn Pet.rename(pet: Pet, new_name: PetName) -> Pet {
-    Pet { id: pet.id.clone(), name: new_name.clone() }
+fn Pet.rename(move pet: Pet, move new_name: PetName) -> Pet {
+    Pet { id: pet.id, name: new_name }
 }
