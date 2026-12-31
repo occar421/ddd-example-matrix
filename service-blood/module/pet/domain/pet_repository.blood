@@ -1,5 +1,6 @@
 namespace service_blood.module.pet.domain
 
 service PetRepository {
+    fn get_pet(id: PetId) -> Option<Pet>
     fn save_pet(pet: Pet)
 }

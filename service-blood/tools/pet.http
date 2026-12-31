@@ -11,3 +11,19 @@ Content-Type: application/json
 ### list
 GET http://localhost:8080/pets
 #Authorization: Bearer {{token}}
+
+> {%
+    if (Array.isArray(response.body) && response.body.length > 0) {
+        const last = response.body[response.body.length - 1];
+        client.global.set("id", last.id);
+    }
+%}
+
+### rename
+PATCH http://localhost:8080/pets/{{id}}
+#Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "b"
+}

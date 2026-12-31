@@ -4,7 +4,7 @@ struct RegisterPet.Request {
     name: service_blood.module.pet.domain.PetName
 }
 
-fn RegisterPet.execute(request: RegisterPet.Request) -> service_blood.module.pet.domain.Pet needs { service_blood.module.pet.domain.PetRepository, service_blood.foundation.UuidGenerator } fails { service_blood.foundation.UuidGenerationFailed } {
+fn RegisterPet.execute(request: RegisterPet.Request) -> service_blood.module.pet.domain.Pet needs { service_blood.module.pet.domain.PetRepository, service_blood.foundation.Uuid } fails { service_blood.foundation.UuidGenerationFailed } {
     let id = service_blood.module.pet.domain.PetId.new()?
     
     let pet = service_blood.module.pet.domain.Pet.from(id, request.name.clone())

@@ -9,6 +9,9 @@ struct AddPetResponse { id: str }
 @derive(std.Json)
 struct ListPetResponseItem { id: str, name: str}
 
+@derive(std.Json)
+struct RenamePetRequest { name: str }
+
 @derive(http.Api)
 service PetController {
     @http.post(path: "/pets", status: 201)
@@ -17,9 +20,13 @@ service PetController {
     
     @http.get(path: "/pets")
     fn list() -> Vec<ListPetResponseItem>
+    
+    @http.patch(path: "/pets/{id}")
+    @http.body(pet)
+    fn rename(id: str, pet: RenamePetRequest) fails { Malformed, NotFound }
 }
 
-layer PetController.Impl: PetController needs { service_blood.foundation.UuidGenerator, service_blood.module.pet.domain.PetRepository, service_blood.module.pet.query.PetQuery } {
+layer PetController.Impl: PetController needs { service_blood.foundation.Uuid, service_blood.module.pet.domain.PetRepository, service_blood.module.pet.query.PetQuery } {
     fn add(pet: AddPetRequest) -> AddPetResponse fails { service_blood.foundation.UuidGenerationFailed } {
         let name = service_blood.module.pet.domain.PetName.from(pet.name.clone())
         
@@ -34,5 +41,14 @@ layer PetController.Impl: PetController needs { service_blood.foundation.UuidGen
         let pets = service_blood.module.pet.query.PetQuery.fetch_pets()
         
         pets.map { (p) -> ListPetResponseItem => ListPetResponseItem { id: p.id.text(), name: p.name.clone() } }
+    }
+    
+    fn rename(id: str, pet: RenamePetRequest) fails { Malformed, NotFound } {
+        let id = service_blood.module.pet.domain.PetId.from(id.clone())?
+        let new_name = service_blood.module.pet.domain.PetName.from(pet.name.clone())
+        
+        service_blood.module.pet.usecase.RenamePet.execute(service_blood.module.pet.usecase.RenamePet.Request { id, new_name })?
+        
+        ()
     }
 }

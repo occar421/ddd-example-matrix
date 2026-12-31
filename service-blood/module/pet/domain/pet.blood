@@ -6,14 +6,26 @@ fn Pet.from(move id: PetId, move name: PetName) -> Pet {
     Pet { id, name }
 }
 
+fn Pet.rename(pet: Pet, new_name: PetName) -> Pet {
+    Pet { id: pet.id.clone(), name: new_name.clone() }
+}
+
+@derive(Eq)
 struct PetId { value: std.Uuid }
 
-fn PetId.new() -> PetId needs { service_blood.foundation.UuidGenerator } fails { service_blood.foundation.UuidGenerationFailed } {
-    let id = service_blood.foundation.UuidGenerator.generate()?
+fn PetId.new() -> PetId needs { service_blood.foundation.Uuid } fails { service_blood.foundation.UuidGenerationFailed } {
+    let id = service_blood.foundation.Uuid.generate()?
     
     PetId { value: id }
 }
 
+fn PetId.from(move id: str) -> PetId needs { service_blood.foundation.Uuid } fails { Malformed } {
+    let id = service_blood.foundation.Uuid.from(id)?
+    
+    PetId { value: id }
+}
+
+@derive(Eq)
 struct PetName { value: str }
 
 fn PetName.from(move name: str) -> PetName {

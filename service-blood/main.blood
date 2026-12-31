@@ -5,7 +5,7 @@ impl http.Status for service_blood.foundation.UuidGenerationFailed {
 }
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {
-    provide { std.sys.Host, service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.UuidGenerator.Std, PetRepository.Memory, PetQuery.Memory, MockPetStore.Impl } {
+    provide { std.sys.Host, service_blood.module.pet.controller.PetController.Impl, service_blood.module.pet.controller.PetController.Http.App, service_blood.foundation.Uuid.Std, PetRepository.Memory, PetQuery.Memory, MockPetStore.Impl } {
         std.sys.Stdio.eprintln("http://localhost:8080/pets")
         http.serve(8080)?
     }
@@ -28,8 +28,24 @@ layer PetRepository.Memory: service_blood.module.pet.domain.PetRepository needs 
         let store = MockPetStore.get();
         defer store.release_mutex()
         
-        store.with_mutex({ mut pets => pets.push(pet.clone()) })
+        // store.with_mutex({ mut pets => pets.push(pet.clone()) })
+        store.with_mutex({ mut pets => if (pets.find_index { p => p.id == pet.id }) is Option.Some(index) {
+            try {
+                pets.replace(index, move pet.clone())?
+                ()
+            } catch { NotFound { .. } => () }
+        } else {
+            pets.push(pet.clone())
+            ()
+        }})
     }
+    
+    fn get_pet(id: service_blood.module.pet.domain.PetId) -> Option<service_blood.module.pet.domain.Pet> {
+        let store = MockPetStore.get();
+        defer store.release_mutex()         
+        
+        store.with_mutex({ pets => pets.find { p => p.id == id } })
+    } 
 }
 
 layer PetQuery.Memory: service_blood.module.pet.query.PetQuery needs { service_blood.MockPetStore }  {
@@ -37,6 +53,6 @@ layer PetQuery.Memory: service_blood.module.pet.query.PetQuery needs { service_b
         let store = MockPetStore.get();
         defer store.release_mutex()
         
-        store.with_mutex({ mut pets => pets.map { p => let p = p.clone(); service_blood.module.pet.query.Pet { id: p.id.value, name: p.name.value } } })
+        store.with_mutex({ pets => pets.map { p => let p = p.clone(); service_blood.module.pet.query.Pet { id: p.id.value, name: p.name.value } } })
     }
 }
