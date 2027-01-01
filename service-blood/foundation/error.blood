@@ -1,0 +1,10 @@
+namespace service_blood.foundation.error
+
+// TODO: schema library
+
+@derive(std.Eq, std.Show, Copy)
+pub struct InvalidFormat { reason: InvalidFormatReason }
+
+enum InvalidFormatReason {
+    TooLong(u64)
+}

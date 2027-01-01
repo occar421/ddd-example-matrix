@@ -12,6 +12,10 @@ impl http.Status for service_blood.foundation.DataCorruption {
     fn status(_error: service_blood.foundation.DataCorruption) -> u16 { 500 }
 }
 
+impl http.Status for service_blood.foundation.error.InvalidFormat {
+    fn status(_error: service_blood.foundation.StoreError) -> u16 { 400 }
+}
+
 pub fn main() fails { std.sys.IoError, http.RouteConflict, sql.Error } {
     let port_number: u16 = 8080
     

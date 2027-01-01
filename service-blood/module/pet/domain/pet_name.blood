@@ -3,6 +3,10 @@ namespace service_blood.module.pet.domain
 @derive(Eq)
 struct PetName { value: str }
 
-fn PetName.from(move name: str) -> PetName {
+fn PetName.from(move name: str) -> PetName fails { service_blood.foundation.error.InvalidFormat } {
+    if name.len() > 100 {
+        fail service_blood.foundation.error.InvalidFormat { reason: service_blood.foundation.error.InvalidFormatReason.TooLong(100) }
+    }
+    
     PetName { value: name }
 }
