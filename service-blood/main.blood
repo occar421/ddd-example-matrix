@@ -4,8 +4,8 @@ impl http.Status for service_blood.foundation.UuidGenerationFailed {
     fn status(_error: service_blood.foundation.UuidGenerationFailed) -> u16 { 500 }
 }
 
-impl http.Status for service_blood.foundation.ConnectionFailed {
-    fn status(_error: service_blood.foundation.ConnectionFailed) -> u16 { 503 }
+impl http.Status for service_blood.foundation.StoreError {
+    fn status(_error: service_blood.foundation.StoreError) -> u16 { 503 }
 }
 
 impl http.Status for service_blood.foundation.DataCorruption {

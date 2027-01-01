@@ -16,18 +16,18 @@ struct RenamePet.Request { name: str }
 service PetController {
     @http.post(path: "/pets", status: 201)
     @http.body(pet)
-    fn add(pet: AddPet.Request) -> AddPet.Response fails { service_blood.foundation.UuidGenerationFailed, service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
+    fn add(pet: AddPet.Request) -> AddPet.Response fails { service_blood.foundation.UuidGenerationFailed, service_blood.foundation.StoreError, service_blood.foundation.DataCorruption }
     
     @http.get(path: "/pets")
-    fn list() -> Vec<ListPet.ResponseItem> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
+    fn list() -> Vec<ListPet.ResponseItem> fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption }
     
     @http.patch(path: "/pets/{id}")
     @http.body(pet)
-    fn rename(id: str, pet: RenamePet.Request) fails { Malformed, NotFound, service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
+    fn rename(id: str, pet: RenamePet.Request) fails { Malformed, NotFound, service_blood.foundation.StoreError, service_blood.foundation.DataCorruption }
 }
 
-layer PetController.Impl: PetController needs { service_blood.foundation.Uuid, service_blood.module.pet.domain.PetRepository, service_blood.module.pet.query.PetQuery } {
-    fn add(pet: AddPet.Request) -> AddPet.Response fails { service_blood.foundation.UuidGenerationFailed, service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+layer PetController.Impl: PetController needs { service_blood.foundation.Uuid, service_blood.module.pet.domain.PetRepository, service_blood.module.pet.query.PetQuery, sql.Db } {
+    fn add(pet: AddPet.Request) -> AddPet.Response fails { service_blood.foundation.UuidGenerationFailed, service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
         let name = service_blood.module.pet.domain.PetName.from(pet.name.clone())
         
         let id = service_blood.module.pet.usecase.RegisterPet.execute(service_blood.module.pet.usecase.RegisterPet.Request { name })?
@@ -37,13 +37,13 @@ layer PetController.Impl: PetController needs { service_blood.foundation.Uuid, s
         }
     }
     
-    fn list() -> Vec<ListPet.ResponseItem> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+    fn list() -> Vec<ListPet.ResponseItem> fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
         let pets = service_blood.module.pet.query.PetQuery.fetch_pets()?
         
         pets.map { (p) -> ListPet.ResponseItem => ListPet.ResponseItem { id: p.id.text(), name: p.name.clone() } }
     }
     
-    fn rename(id: str, pet: RenamePet.Request) fails { Malformed, NotFound, service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+    fn rename(id: str, pet: RenamePet.Request) fails { Malformed, NotFound, service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
         let id = service_blood.module.pet.domain.PetId.from(id.clone())?
         let new_name = service_blood.module.pet.domain.PetName.from(pet.name.clone())
         

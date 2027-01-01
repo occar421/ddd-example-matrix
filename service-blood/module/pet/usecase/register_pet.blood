@@ -4,12 +4,14 @@ struct RegisterPet.Request {
     name: service_blood.module.pet.domain.PetName
 }
 
-fn RegisterPet.execute(request: RegisterPet.Request) -> service_blood.module.pet.domain.PetId needs { service_blood.module.pet.domain.PetRepository, service_blood.foundation.Uuid } fails { service_blood.foundation.UuidGenerationFailed, service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+fn RegisterPet.execute(request: RegisterPet.Request) -> service_blood.module.pet.domain.PetId needs { service_blood.module.pet.domain.PetRepository, service_blood.foundation.Uuid } fails { service_blood.foundation.UuidGenerationFailed, service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
     let id = service_blood.module.pet.domain.PetId.new()?
     
     let pet = service_blood.module.pet.domain.Pet.from(id, request.name.clone())
     
-    service_blood.module.pet.domain.PetRepository.save_pet(pet)?
+    service_blood.foundation.Transaction.tx_write(|mut te| {
+        service_blood.module.pet.domain.PetRepository.save_pet(te, pet)?
+    })?
     
-    pet.id
+    id
 }

@@ -7,20 +7,30 @@ pub struct Pet {
     pub name: str,
 }
 
-layer PetRepository.Sql: service_blood.module.pet.domain.PetRepository needs { std.Log, sql.Db, service_blood.foundation.Uuid } {
-    fn save_pet(pet: service_blood.module.pet.domain.Pet) fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+struct SqlTransactionEnvelope {
+    value: sql.Tx
+}
+
+impl service_blood.foundation.TransactionEnvelope<sql.Tx> for SqlTransactionEnvelope {
+    fn ref(te: Self) -> sql.Tx {
+        te.value
+    }
+} 
+
+layer PetRepository.Sql: service_blood.module.pet.domain.PetRepository<SqlTransactionEnvelope> needs { std.Log, sql.Db, service_blood.foundation.Uuid } {
+    fn save_pet(tx: SqlTransactionEnvelope, pet: service_blood.module.pet.domain.Pet) fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
         try {
-            sql"INSERT INTO pets (id, name) VALUES (${pet.id.value.text()}, ${pet.name.value}) ON CONFLICT(id) DO UPDATE SET name = ${pet.name.value}".exec()?
+            tx.ref().exec(sql"INSERT INTO pets (id, name) VALUES (${pet.id.value.text()}, ${pet.name.value}) ON CONFLICT(id) DO UPDATE SET name = ${pet.name.value}")?
              
             ()
         } catch {
-            err => { std.Log.error(std.text.show(err)); fail service_blood.foundation.ConnectionFailed {} }
+            e: sql.Error => { std.Log.error(std.text.show(e)); fail service_blood.foundation.StoreError {} }
         }
     }
     
-    fn get_pet(id: service_blood.module.pet.domain.PetId) -> Option<service_blood.module.pet.domain.Pet> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+    fn get_pet(tx: SqlTransactionEnvelope, id: service_blood.module.pet.domain.PetId) -> Option<service_blood.module.pet.domain.Pet> fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
         try {
-            sql"SELECT id, name FROM pets WHERE id = ${id.value.text()}".query_opt<Pet>()?
+            tx.ref().query_opt<Pet>(sql"SELECT id, name FROM pets WHERE id = ${id.value.text()}")?
                 .map { move dto =>
                     let id =  try { service_blood.module.pet.domain.PetId.from(dto.id)? } catch { std.Malformed { .. } => fail service_blood.foundation.DataCorruption {} }
                     
@@ -30,13 +40,13 @@ layer PetRepository.Sql: service_blood.module.pet.domain.PetRepository needs { s
                     }
                 }
         } catch {
-            _ => fail service_blood.foundation.ConnectionFailed {}
+            e: sql.Error => { std.Log.error(std.text.show(e)); fail service_blood.foundation.StoreError {} }
         }
     } 
 }
 
 layer PetQuery.Sql: service_blood.module.pet.query.PetQuery needs { std.Log, sql.Db, service_blood.foundation.Uuid } {
-    fn fetch_pets() -> Vec<service_blood.module.pet.query.Pet> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption } {
+    fn fetch_pets() -> Vec<service_blood.module.pet.query.Pet> fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption } {
         try {
             sql"SELECT id, name FROM pets".query_as<Pet>()?
                 .map { dto =>
@@ -48,7 +58,7 @@ layer PetQuery.Sql: service_blood.module.pet.query.PetQuery needs { std.Log, sql
                     }
                 }
         } catch {
-            _ => fail service_blood.foundation.ConnectionFailed {}
+            e: sql.Error => { std.Log.error(std.text.show(e)); fail service_blood.foundation.StoreError {} }
         }
     }
 }

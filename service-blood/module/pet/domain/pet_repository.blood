@@ -1,6 +1,8 @@
 namespace service_blood.module.pet.domain
 
-service PetRepository {
-    fn get_pet(id: PetId) -> Option<Pet> fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
-    fn save_pet(pet: Pet) fails { service_blood.foundation.ConnectionFailed, service_blood.foundation.DataCorruption }
+// TODO: Generics in service
+// TODO: Service inheritance(impl)
+service PetRepository<Te: TransactionEnvelope> {
+    fn get_pet(te: Te, id: PetId) -> Option<Pet> fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption }
+    fn save_pet(te: Te, pet: Pet) fails { service_blood.foundation.StoreError, service_blood.foundation.DataCorruption }
 }

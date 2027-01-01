@@ -1,0 +1,9 @@
+namespace service_blood.foundation
+
+trait TransactionEnvelope<T> {
+    fn ref(te: Self) -> T
+}
+
+service Transaction {
+    fn tx_write<T>(body: |mut TransactionEnvelope| -> T) -> T
+}

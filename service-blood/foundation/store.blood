@@ -1,7 +1,7 @@
 namespace service_blood.foundation
 
 @derive(Copy)
-struct ConnectionFailed {}
+struct StoreError {}
 
 @derive(Copy)
 struct DataCorruption {}
